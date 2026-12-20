@@ -425,7 +425,8 @@ python -m venv venv
 ```
 
 `run.bat` does the last line for you with no console window (`run.bat --console`
-keeps one, so a startup traceback is visible).
+keeps one, so a startup traceback is visible). In Cursor or VS Code, **Run Task**
+and **F5** (`PolyScour (console)`) use the same venv commands.
 
 `polyscour.entry` is the entry point an installed build uses; `polyscour.app`
 still runs the GUI directly if you prefer. The difference matters only for the

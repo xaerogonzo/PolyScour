@@ -44,6 +44,7 @@ import traceback
 import uuid
 import warnings
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Any, Callable
 
 #: The report's format. A machine-readable artefact gets a version from day
@@ -439,20 +440,35 @@ def commit_info(git_exe: str, cwd: str) -> "tuple[str | None, str]":
     return None, COMMIT_UNKNOWN
 
 
-def script_hash(path: "str | None") -> "str | None":
+def _sha256(path: "str | None") -> "str | None":
     if not path:
         return None
     try:
         with open(path, "rb") as fh:
-            return hashlib.sha256(fh.read()).hexdigest()[:16]
+            return hashlib.sha256(fh.read()).hexdigest()
     except OSError:
         return None
 
 
+def script_hash(path: "str | None") -> "str | None":
+    digest = _sha256(path)
+    return digest[:16] if digest else None
+
+
+def _iso(seconds: float) -> str:
+    return datetime.fromtimestamp(seconds, timezone.utc).isoformat()
+
+
 def build_report(ledger: Ledger, *, script: "str | None", run_id: str,
                  started: float, reason: str, shots: "list[str]",
-                 git_exe: str = "", cwd: str = "") -> "dict[str, Any]":
-    """The whole record of one run, as plain data."""
+                 git_exe: str = "", cwd: str = "",
+                 steps_run: "int | None" = None,
+                 steps_in_script: "int | None" = None) -> "dict[str, Any]":
+    """The whole record of one run, as plain data.
+
+    `verdict`, `exit_code`, `run`, `steps`, `assertions` and `ledger` are what a
+    launcher judging a built app reads (the `frozen-smoke` release starter).
+    """
     sha, sha_state = commit_info(git_exe, cwd)
     with ledger._lock:                                       # noqa: SLF001
         steps_failed = [e.as_dict() for e in ledger.entries.values()
@@ -475,6 +491,18 @@ def build_report(ledger: Ledger, *, script: "str | None", run_id: str,
             "startup_diagnostics": [e.as_dict() for e in ledger.in_phase(STARTUP)],
             "drive_diagnostics": [e.as_dict() for e in ledger.in_phase(DRIVE)],
             "shots": list(shots),
+            "verdict": "PASS" if ledger.passed else "FAIL",
+            "exit_code": 0 if ledger.passed else 1,
+            "run": {"started": _iso(started), "script_sha256": _sha256(script)},
+            "steps": {"run": steps_run, "in_script": steps_in_script},
+            "assertions": [{"step": e["id"], "ok": e["passed"],
+                            "detail": e["failure_reason"]}
+                           for e in ledger.expectations],
+            # Entries are aggregated, never discarded, so nothing is dropped.
+            "ledger": {"dropped": 0,
+                       "driver_failures": [m for e in ledger.entries.values()
+                                           if e.kind == STEP_FAILURE
+                                           for m in e.messages]},
         }
 
 

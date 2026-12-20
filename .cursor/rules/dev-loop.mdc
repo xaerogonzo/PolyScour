@@ -1,0 +1,29 @@
+---
+description: Launch and test PolyScour from Cursor (terminal, Tasks, and this chat)
+alwaysApply: true
+---
+
+# Dev loop (Cursor)
+
+Use the checkout venv, never system Python:
+
+```
+.\venv\Scripts\python.exe
+```
+
+Same commands as Terminal → Run Task and F5 (`PolyScour (console)`). Do not set `CI=1` in this environment: that skips the local uishot golden comparison and the ~25s drive smoke walk.
+
+| What | Command |
+|---|---|
+| Visible GUI | only if the human asked for a window: `run.bat --console` |
+| Debug GUI | F5 / launch `polyscour.entry` (not `pythonw`) |
+| Tests | `.\venv\Scripts\python -m pytest` |
+| Screens | `.\venv\Scripts\python tools\uishot\__main__.py --probe` then `--check` |
+| Live window | `.\venv\Scripts\python tools\drive\__main__.py tools\drive\scenarios\smoke.json` (exit 0) |
+| Negative control | `...\must_fail.json` (exit **1**; a 0 means the check is dead) |
+
+Prefer **drive** and **uishot** from this chat. Never synthesise mouse or keyboard; see `docs/gotchas/verifying-a-gui.md`.
+
+Drive is sandboxed by `tools/drive/__main__.py`. Do not set `POLYSCOUR_DRIVE` by hand against a real data directory. Force committed goldens with `POLYSCOUR_GOLDEN_GATE=1` only when that comparison was asked for.
+
+The suite must never raise UAC (`tests/conftest.py`).

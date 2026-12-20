@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 #: TokenSave Manager's ``templates/drive/drive_ledger.py``, LF-normalised. The
 #: same pin DerivaMath keeps: the pattern's README says add channels AROUND the
 #: ledger, never fork it.
-PINNED_SHA256 = "4a28435587aacc416034f5803309dcb20b541600fd70398d6f5b2824715a8c24"
+PINNED_SHA256 = "e118a1dbe5df0ac8770b3f08b73e82685bf004f0616c5c25e7d0b349868140ae"
 MANAGER_COPY = Path(r"D:\Claude Co worker\Token Save Manager Source"
                     r"\templates\drive\drive_ledger.py")
 
